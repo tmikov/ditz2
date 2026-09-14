@@ -56,15 +56,10 @@ export async function handOverToUi(
       && typeof e.message === 'string'
       && e.message.includes(`'${UI_PACKAGE}'`);
     if (!missingUi) throw err;
-    // The first two lines are the spec's wording, verbatim. The third is here
-    // because ditz2 is not published yet, so the install it names currently
-    // fails on an unresolvable dependency, and printing only that would send
-    // the operator to a command that cannot succeed. Delete the third line
-    // when both packages are on a registry.
+    // The spec's wording, verbatim.
     throw new DzError(
       'NOT_FOUND',
-      `the terminal UI is a separate package\n    npm i -g ${UI_PACKAGE}\n`
-      + '    (unpublished for now — see ui/README.md to build it from a clone)',
+      `the terminal UI is a separate package\n    npm i -g ${UI_PACKAGE}`,
     );
   }
 

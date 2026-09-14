@@ -4,6 +4,15 @@
   "description": "A full-screen terminal UI for ditz2",
   "license": "MIT",
   "author": "Tzvetan Mikov",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tmikov/ditz2.git",
+    "directory": "ui"
+  },
+  "homepage": "https://github.com/tmikov/ditz2/tree/master/ui#readme",
+  "bugs": {
+    "url": "https://github.com/tmikov/ditz2/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,6 +32,7 @@
     "dist"
   ],
   "scripts": {
+    "prepublishOnly": "tsc -p ../tsconfig.json && npm run typecheck && npm run build",
     "build": "tsc -p tsconfig.json && chmod +x dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "npm run build && vitest run"

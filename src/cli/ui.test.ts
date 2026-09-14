@@ -42,10 +42,11 @@ describe('dz ui handover', () => {
       expect.unreachable('should have thrown');
     } catch (err) {
       expect((err as DzError).code).toBe('NOT_FOUND');
-      expect((err as DzError).message).toContain('npm i -g ditz2-ui');
-      // Until ditz2 is published that command fails on its dependency, so the
-      // hint has to say where the working instructions are.
-      expect((err as DzError).message).toContain('ui/README.md');
+      // Exact, not toContain: main.ts appends the newline itself, so a message
+      // ending in one prints a blank line, and a leftover line pointing at
+      // build-from-a-clone instructions would outlive the publish unnoticed.
+      expect((err as DzError).message)
+        .toBe('the terminal UI is a separate package\n    npm i -g ditz2-ui');
     }
   });
 

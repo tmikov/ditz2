@@ -4,6 +4,14 @@
   "description": "A distributed issue tracker whose issues are plain files in your repository",
   "license": "MIT",
   "author": "Tzvetan Mikov",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tmikov/ditz2.git"
+  },
+  "homepage": "https://github.com/tmikov/ditz2#readme",
+  "bugs": {
+    "url": "https://github.com/tmikov/ditz2/issues"
+  },
   "main": "./dist/api/index.js",
   "types": "./dist/api/index.d.ts",
   "exports": {
@@ -27,6 +35,7 @@
     "."
   ],
   "scripts": {
+    "prepublishOnly": "npm run typecheck && npm test",
     "build": "tsc -p tsconfig.json && chmod +x dist/cli/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test:unit": "vitest run src",

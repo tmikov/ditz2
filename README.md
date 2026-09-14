@@ -25,13 +25,17 @@ Node 18's ESM runtime. The unit tests won't catch a downgrade — they run under
 polyfills it — but the built binary will crash on `dz add`.
 
 ```bash
-cd ditz2          # from a checkout of this repository
+npm install -g ditz2
+```
+
+Or build it from a checkout of this repository:
+
+```bash
+cd ditz2
 npm install
 npm run build
 npm link          # puts `dz` on your PATH, or run dist/cli/main.js directly
 ```
-
-`dz` is not published to npm, so there is no `npm install -g ditz2`; build it from a checkout.
 
 ## Worked example
 
@@ -305,8 +309,8 @@ lock and get the same validation. It passes `lockTimeoutMs: 0` for the reason
 described below, and shows contention as a screen you can retry from rather than
 as a two-second freeze.
 
-Neither package is published yet; see [ui/README.md](ui/README.md) for how to
-build and run it from a clone.
+Install it with `npm install -g ditz2-ui`. [ui/README.md](ui/README.md) covers
+building and running it from a clone.
 
 ## Using ditz2 from Node
 

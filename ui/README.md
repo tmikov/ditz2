@@ -2,7 +2,12 @@
 
 A full-screen terminal UI for [ditz2](../README.md), built on Ink.
 
-Neither package is published yet, so install from a clone:
+```
+npm i -g ditz2-ui
+dz ui          # or: dzui
+```
+
+To build it from a clone instead:
 
 ```
 git clone <this repo> && cd ditz2
@@ -16,13 +21,6 @@ The UI build avoids `npm run build --workspace ditz2-ui` deliberately. The npm
 this project's toolchain resolves to is 8.19.4, which discards the exit code of
 any script run in a workspace member — so a failed build reports success and
 the next line fails with `ERR_MODULE_NOT_FOUND` instead. See `CLAUDE.md`.
-
-Once both are on a registry this becomes:
-
-```
-npm i -g ditz2-ui
-dz ui          # or: dzui
-```
 
 It is a separate package on purpose. Ink and React are 38 packages and about
 23 MB, and someone who wants a command-line issue tracker should not have to
