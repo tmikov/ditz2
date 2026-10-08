@@ -140,33 +140,91 @@ function kitDir() {
  * unbaked container pays the whole compile at every launch -- which is most of
  * what bundling was supposed to buy.
  */
-function buildDist() {
-  const out = path.join(STAGING, 'dist');
+/**
+ * Record yoga's WebAssembly by loading the staged UI bundle headlessly.
+ *
+ * The record carries the runtime's `git describe` and is rejected by a
+ * hermes-node that does not match it, so this is re-done on every build rather
+ * than cached: a stale record silently bakes nothing, and the only symptom is
+ * a slower launch.
+ */
+function recordWasm() {
   const rec = path.join(STAGING, 'wasm-record.bin');
-  const hbb = path.join(out, 'dz.hbb');
-  fs.mkdirSync(out, { recursive: true });
-
   run(process.env.HERMES_NODE, [
     `--record-wasm=${rec}`, '--no-compile-cache',
     '-e', `require(${JSON.stringify(path.join(NM, 'ditz2-ui', 'index.js'))});`
       + ' setTimeout(function () {}, 2000);',
   ]);
+  return rec;
+}
+
+/** The link kit, checked for the manifest both --build-exe and build-native need. */
+function requireKit() {
+  const kit = kitDir();
+  if (!fs.existsSync(path.join(kit, 'kit.manifest'))) {
+    throw new Error(
+      `hermes build: no link kit at ${kit}.\n`
+      + 'Set $HERMES_KIT to one, or build the hermes-node-kit target in the '
+      + 'hermes-node checkout. Linking cannot proceed without it.',
+    );
+  }
+  return kit;
+}
+
+function buildDist() {
+  const out = path.join(STAGING, 'dist');
+  const hbb = path.join(out, 'dz.hbb');
+  fs.mkdirSync(out, { recursive: true });
+  const rec = recordWasm();
 
   run(process.env.HERMES_NODE, [
     `--build-bundle=${hbb}`, `--bake-wasm=${rec}`,
     path.join(NM, 'ditz2', 'cli', 'main.js'),
   ]);
 
-  const kit = kitDir();
-  if (!fs.existsSync(path.join(kit, 'kit.manifest'))) {
-    throw new Error(
-      `hermes build: no link kit at ${kit}.\n`
-      + 'Set $HERMES_KIT to one, or build the hermes-node-kit target in the '
-      + 'hermes-node checkout. --build-exe cannot link without it.',
-    );
-  }
-  run(process.env.HERMES_NODE, [`--build-exe=${path.join(out, 'dz')}`, `--kit=${kit}`, hbb]);
+  run(process.env.HERMES_NODE,
+    [`--build-exe=${path.join(out, 'dz')}`, `--kit=${requireKit()}`, hbb]);
   return path.join(out, 'dz');
+}
+
+/**
+ * The same program compiled to native code instead of bytecode.
+ *
+ * `build-native` walks the same require() graph `--build-bundle` does and
+ * hands every module to Static Hermes through generated C, then links one
+ * executable. The entry, the staging tree, the Wasm record and the kit are all
+ * the same inputs; only the payload step differs, which is why this shares
+ * everything above rather than restating it.
+ *
+ * Needs more than `--dist` does, and none of it is in this repository:
+ *
+ *   - a hermes-node built from a revision that has the `build-native`
+ *     subcommand (it landed on `work-static-compile`, 2026-09-14, and is not
+ *     on `master`),
+ *   - a kit containing `shermes`, which the `hermes-node-kit` target now
+ *     builds and copies in,
+ *   - a kit cut from the same revision as the binary; hermes-node refuses a
+ *     mismatched pair outright.
+ *
+ * No flags are passed to shermes from here. build-native supplies
+ * -Xes6-block-scoping, -Xasync-generators, -parse-ts and -transform-ts itself,
+ * and it has to: shermes defaults the first two off where the bytecode
+ * compiler turns them on, and a let-in-loop closure then captures the wrong
+ * binding with no diagnostic anywhere.
+ *
+ * See docs/hermes-native.md for what it costs and what it buys.
+ */
+function buildNative() {
+  const out = path.join(STAGING, 'dist');
+  fs.mkdirSync(out, { recursive: true });
+  const rec = recordWasm();
+  const exe = path.join(out, 'dz-native');
+
+  run(process.env.HERMES_NODE, [
+    'build-native', path.join(NM, 'ditz2', 'cli', 'main.js'),
+    '-o', exe, `--bake-wasm=${rec}`, `--kit=${requireKit()}`,
+  ]);
+  return exe;
 }
 
 // The Node build first. Two checks compare against `dist/` -- one of them
@@ -192,6 +250,12 @@ console.log(`staged ditz2 and ditz2-ui into ${path.relative(REPO, NM)}`);
 const dist = process.argv.includes('--dist') ? buildDist() : null;
 if (dist !== null) console.log(`linked ${path.relative(REPO, dist)}`);
 
+// --native is separate from --dist, not a mode of it: it needs a hermes-node
+// and kit most checkouts will not have (see buildNative), takes minutes rather
+// than seconds, and the two artifacts are independently useful to compare.
+const native = process.argv.includes('--native') ? buildNative() : null;
+if (native !== null) console.log(`compiled ${path.relative(REPO, native)}`);
+
 // Building and verifying are one command on purpose: tests/hermes/ skips
 // itself without $HERMES_NODE, and a suite that only ever skips is not a
 // check. Running it here means every build exercises it. DZ_DIST is set only
@@ -202,8 +266,12 @@ if (dist !== null) console.log(`linked ${path.relative(REPO, dist)}`);
 // assertion, and run.test.ts's launcher reads that same tree. Run in parallel
 // they collide, and the launcher fails for a reason that has nothing to do
 // with what either test is measuring.
+const artifacts = {};
+if (dist !== null) artifacts.DZ_DIST = dist;
+if (native !== null) artifacts.DZ_NATIVE = native;
+const haveArtifact = dist !== null || native !== null;
 run(path.join(REPO, 'node_modules', '.bin', 'vitest'),
-  dist === null
-    ? ['run', 'tests/hermes']
-    : ['run', 'tests/hermes', '--no-file-parallelism'],
-  dist === null ? {} : { DZ_DIST: dist });
+  haveArtifact
+    ? ['run', 'tests/hermes', '--no-file-parallelism']
+    : ['run', 'tests/hermes'],
+  artifacts);
