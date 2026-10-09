@@ -44,6 +44,13 @@ interface Candidate {
    * forever would read as a check nobody has ever seen pass.
    */
   container: boolean;
+  /**
+   * Whether the executable carries yoga's WebAssembly as a linked native unit.
+   * Only `build-native` can: a bytecode container has nowhere to put native
+   * code, so it bakes the module's bytecode instead and the tier does not
+   * exist to check. Not registered for the others, for the reason above.
+   */
+  nativeWasm: boolean;
 }
 
 /**
@@ -52,8 +59,8 @@ interface Candidate {
  * tests looks identical to an empty one.
  */
 const CANDIDATES: Candidate[] = [
-  { label: 'bytecode', envVar: 'DZ_DIST', container: true },
-  { label: 'native', envVar: 'DZ_NATIVE', container: false },
+  { label: 'bytecode', envVar: 'DZ_DIST', container: true, nativeWasm: false },
+  { label: 'native', envVar: 'DZ_NATIVE', container: false, nativeWasm: true },
 ];
 
 /** The caller's environment minus the runtime, plus an identity to write with. */
@@ -98,8 +105,39 @@ function dump(hbb: string): string {
 
 interface UiRun { out: string; sawFrame: boolean; code: number | null }
 
+/**
+ * `dz ui` in a pty, driven to a frame and then quit, with stdout and stderr
+ * collected into one string.
+ *
+ * Shared by the two checks below rather than written twice: they differ only
+ * in `extra` and in what they assert about the same transcript.
+ */
+function uiRun(bin: string, proj: string, needle: string, extra: NodeJS.ProcessEnv = {}): Promise<UiRun> {
+  const e = { ...env(), TERM: 'xterm-256color', COLUMNS: '100', LINES: '30', ...extra };
+  const { file, args } = ptySpawn(`${shq(bin)} ui`, { cols: '100', rows: '30' });
+
+  return new Promise<UiRun>((resolve) => {
+    const child = spawn(file, args, { cwd: proj, env: e });
+    let out = '';
+    let sawFrame = false;
+    const kill = setTimeout(() => { child.kill('SIGKILL'); }, 25_000);
+    child.stdout?.on('data', (d: Buffer) => {
+      out += d.toString();
+      if (sawFrame || !out.includes(needle)) return;
+      sawFrame = true;
+      // Keyed off the frame rather than a timer, and EOF goes separately and
+      // later — the same two rules run.test.ts settled on, for the same BSD
+      // `script` EOT reason documented there.
+      child.stdin?.write('q');
+      setTimeout(() => { child.stdin?.end(); }, 500);
+    });
+    child.stderr?.on('data', (d: Buffer) => { out += d.toString(); });
+    child.on('exit', (code) => { clearTimeout(kill); resolve({ out, sawFrame, code }); });
+  });
+}
+
 describe('a linked dz', () => {
-  for (const { label, envVar, container } of CANDIDATES) {
+  for (const { label, envVar, container, nativeWasm } of CANDIDATES) {
     const source = process.env[envVar] ?? '';
     const have = source !== '';
     const hbb = have ? path.join(path.dirname(source), 'dz.hbb') : '';
@@ -181,27 +219,7 @@ describe('a linked dz', () => {
           run(bin, ['init', '--name', 'demo'], proj);
           run(bin, ['add', 'visible in the packaged ui', '--type', 'task'], proj);
 
-          const e = { ...env(), TERM: 'xterm-256color', COLUMNS: '100', LINES: '30' };
-          const { file, args } = ptySpawn(`${shq(bin)} ui`, { cols: '100', rows: '30' });
-
-          const r = await new Promise<UiRun>((resolve) => {
-            const child = spawn(file, args, { cwd: proj, env: e });
-            let out = '';
-            let sawFrame = false;
-            const kill = setTimeout(() => { child.kill('SIGKILL'); }, 25_000);
-            child.stdout?.on('data', (d: Buffer) => {
-              out += d.toString();
-              if (sawFrame || !out.includes('visible in the packaged ui')) return;
-              sawFrame = true;
-              // Keyed off the frame rather than a timer, and EOF goes
-              // separately and later — the same two rules run.test.ts settled
-              // on, for the same BSD `script` EOT reason documented there.
-              child.stdin?.write('q');
-              setTimeout(() => { child.stdin?.end(); }, 500);
-            });
-            child.stderr?.on('data', (d: Buffer) => { out += d.toString(); });
-            child.on('exit', (code) => { clearTimeout(kill); resolve({ out, sawFrame, code }); });
-          });
+          const r = await uiRun(bin, proj, 'visible in the packaged ui');
 
           expect(r.sawFrame).toBe(true);
           // The install hint is what a container missing ditz2-ui prints
@@ -212,6 +230,38 @@ describe('a linked dz', () => {
           // nowhere else.
           expect(r.out).not.toContain('separate package');
           expect(r.code).toBe(0);
+        } finally {
+          fs.rmSync(root, { recursive: true, force: true });
+        }
+      }, 40_000);
+    });
+
+    if (nativeWasm) describe.skipIf(!have)(`${label}: the WebAssembly inside it`, () => {
+      it('comes from a linked native unit, not from bytecode', async () => {
+        // yoga's module is the one piece of dz that is not JavaScript, and
+        // build-native compiles it only if the recording reached the build. A
+        // recording that is stale, empty, or silently ignored leaves an
+        // artifact that still works -- it recompiles or reads bytecode at
+        // every launch instead -- so nothing above would notice. These two
+        // lines are what tells the two apart.
+        const { root, bin, proj } = scratch(source);
+        try {
+          run(bin, ['init', '--name', 'demo'], proj);
+          run(bin, ['add', 'laid out by a native yoga', '--type', 'task'], proj);
+
+          const r = await uiRun(bin, proj, 'laid out by a native yoga',
+            { HERMES_NODE_DEBUG_NATIVE: 'COMPILE_CACHE' });
+
+          expect(r.sawFrame).toBe(true);
+          // The positive half. Tracing is the only way to see which tier
+          // served the module; `wasm native hit` is the linked table
+          // answering, ahead of the container, the disk cache and a compile.
+          expect(r.out).toContain('wasm native hit');
+          // The negative half, and the one that needs no tracing to fire:
+          // hermes-node makes every native artifact warn, unprompted, when a
+          // module falls back to bytecode, because an artifact compiling Wasm
+          // at run time is not the artifact it claims to be.
+          expect(r.out).not.toMatch(/was not compiled natively|native unit is unavailable/);
         } finally {
           fs.rmSync(root, { recursive: true, force: true });
         }

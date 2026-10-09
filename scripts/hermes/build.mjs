@@ -147,6 +147,13 @@ function kitDir() {
  * hermes-node that does not match it, so this is re-done on every build rather
  * than cached: a stale record silently bakes nothing, and the only symptom is
  * a slower launch.
+ *
+ * The same record serves both artifacts, and means a different thing in each.
+ * `--build-bundle --bake-wasm` copies the module's bytecode into the
+ * container; `build-native --bake-wasm` compiles the module itself to native
+ * code, which needs the source bytes the record's v2 format carries. Neither
+ * fails without a record -- they fall back to compiling at launch -- so the
+ * check that this step happened is at run time, in dist.test.ts.
  */
 function recordWasm() {
   const rec = path.join(STAGING, 'wasm-record.bin');
@@ -204,7 +211,12 @@ function buildDist() {
  *   - a kit containing `shermes`, which the `hermes-node-kit` target now
  *     builds and copies in,
  *   - a kit cut from the same revision as the binary; hermes-node refuses a
- *     mismatched pair outright.
+ *     mismatched pair outright,
+ *   - and, for yoga's WebAssembly to be native too, a revision from
+ *     2026-10-09 or later, where --bake-wasm came to mean "compile natively"
+ *     here rather than "bake bytecode". Nothing below selects that: an older
+ *     build-native accepts the same command line and produces a working dz
+ *     with the module as bytecode.
  *
  * No flags are passed to shermes from here. build-native supplies
  * -Xes6-block-scoping, -Xasync-generators, -parse-ts and -transform-ts itself,

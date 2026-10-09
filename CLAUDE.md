@@ -20,13 +20,14 @@ stays Node-and-npm-only. See
 
 `npm run hermes:dist` additionally bundles and links a standalone executable,
 and `npm run hermes:native` compiles the JavaScript itself to machine code with
-Static Hermes instead of to bytecode. The native path needs more than a
-hermes-node binary — a revision carrying the `build-native` subcommand, a kit
-containing `shermes`, and a kit cut from the same revision as the binary, which
-hermes-node checks and refuses to mix. It is not worth shipping for `dz`
-(startup is unchanged; the binary doubles), and it is kept because it is cheap
-to reproduce. The prerequisites, the measurements and the traps are in
-`docs/hermes-native.md`.
+Static Hermes instead of to bytecode, and yoga's WebAssembly with it. The
+native path needs more than a hermes-node binary — a revision carrying the
+`build-native` subcommand, a kit containing `shermes`, and a kit cut from the
+same revision as the binary, which hermes-node checks and refuses to mix. It is
+not worth shipping for `dz`: the binary doubles, `list` and `grep` at scale
+gain 11-16%, and `dz ui` reaches its first frame 4.6× slower. It is kept
+because it is cheap to reproduce. The prerequisites, the measurements and the
+traps are in `docs/hermes-native.md`.
 
 ```bash
 npm ci
