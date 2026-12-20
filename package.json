@@ -22,7 +22,7 @@
   },
   "type": "module",
   "bin": {
-    "dz": "./dist/cli/main.js"
+    "dz": "dist/cli/main.js"
   },
   "engines": {
     "node": ">=20"

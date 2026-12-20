@@ -23,7 +23,7 @@
     }
   },
   "bin": {
-    "dzui": "./dist/main.js"
+    "dzui": "dist/main.js"
   },
   "engines": {
     "node": ">=20"
