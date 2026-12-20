@@ -1,6 +1,6 @@
 # ditz2-ui
 
-A full-screen terminal UI for [ditz2](../README.md), built on Ink.
+A full-screen terminal UI for [ditz2](https://github.com/tmikov/ditz2/blob/master/README.md), built on Ink.
 
 ```
 npm i -g ditz2-ui
@@ -41,7 +41,7 @@ the component list**: the form picks an issue's component out of what
 `dz component add`/`rm` has configured, and offers no way to change that list.
 `doctor` and `init` are `dz`-only too.
 
-![One issue full-screen: title, status line, and the body rendered down the page, with a scroll footer.](../docs/screenshots/ui-issue-view.png)
+![One issue full-screen: title, status line, and the body rendered down the page, with a scroll footer.](https://raw.githubusercontent.com/tmikov/ditz2/master/docs/screenshots/ui-issue-view.png)
 
 Because a write can be refused, two refusals have screens of their own. A lock
 held by someone else — an agent, or your own `dz` in another window — is a
@@ -94,7 +94,7 @@ having a second copy of the rule, and it is deliberate.
 
 `?` shows that same list in the app, so you never need this file open to use it:
 
-![The in-app help overlay: key on the left, what it does on the right, then the filter-field prefixes.](../docs/screenshots/ui-help.png)
+![The in-app help overlay: key on the left, what it does on the right, then the filter-field prefixes.](https://raw.githubusercontent.com/tmikov/ditz2/master/docs/screenshots/ui-help.png)
 
 The filter field takes bare words as a regex over titles, bodies and log
 entries, and `status:`, `type:`, `component:`, `assignee:` and `all:` as

@@ -1,8 +1,8 @@
 # ditz2
 
-![`dz list` in a terminal, printing four open issues with their short id, status and type.](docs/screenshots/cli-list.png)
+![`dz list` in a terminal, printing four open issues with their short id, status and type.](https://raw.githubusercontent.com/tmikov/ditz2/master/docs/screenshots/cli-list.png)
 
-![`dz ui`: the same issues as a list, the selected one highlighted and previewed below it.](docs/screenshots/ui-issue-list.png)
+![`dz ui`: the same issues as a list, the selected one highlighted and previewed below it.](https://raw.githubusercontent.com/tmikov/ditz2/master/docs/screenshots/ui-issue-list.png)
 
 `ditz2` is a command line issue tracker that keeps your issues inside your project's repository,
 as files, next to the code they describe. You file and close bugs with `dz`, from the terminal
@@ -297,19 +297,19 @@ rejects every value until you run `dz component add <name>`.
 
 `dz ui` opens a full-screen view of the backlog: browse and filter it, and write
 to it — comment, close, edit an issue's fields, create one. The keys are listed
-in [ui/README.md](ui/README.md#keys) rather than here: this file is outside that
+in [ui/README.md](https://github.com/tmikov/ditz2/blob/master/ui/README.md#keys) rather than here: this file is outside that
 package, and an enumeration a plan has no reason to look at is one that goes
 stale. It lives in a separate package so that the CLI keeps its three
 dependencies — Ink and React are 38 packages and about 23 MB.
 
-![One issue full-screen, its body rendered down the page under the status line.](docs/screenshots/ui-issue-view.png)
+![One issue full-screen, its body rendered down the page under the status line.](https://raw.githubusercontent.com/tmikov/ditz2/master/docs/screenshots/ui-issue-view.png)
 
 Its writes go through the same public API as the CLI's, so they take the same
 lock and get the same validation. It passes `lockTimeoutMs: 0` for the reason
 described below, and shows contention as a screen you can retry from rather than
 as a two-second freeze.
 
-Install it with `npm install -g ditz2-ui`. [ui/README.md](ui/README.md) covers
+Install it with `npm install -g ditz2-ui`. [ui/README.md](https://github.com/tmikov/ditz2/blob/master/ui/README.md) covers
 building and running it from a clone.
 
 ## Using ditz2 from Node
@@ -341,5 +341,5 @@ do this, because a synchronous wait blocks its event loop.
 
 ## License
 
-MIT. Copyright (c) 2026 Tzvetan Mikov. See [LICENSE](LICENSE) for the full text; every
+MIT. Copyright (c) 2026 Tzvetan Mikov. See [LICENSE](https://github.com/tmikov/ditz2/blob/master/LICENSE) for the full text; every
 source file carries a short header pointing back to it.
